@@ -4,12 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-  "dev": "nodemon src/index.js",
-  "start": "node src/index.js"
+    "dev": "nodemon src/index.js",
+    "start": "node src/index.js"
   },
   "keywords": [],
   "type": "module",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "express": "^5.2.1"
   },
   "devDependencies": {
