@@ -11,9 +11,9 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
     passwordHash: { type: String, required: true },
-    ruolo: { // Ruolo dell'utente, può essere 'cittadino' o 'operatore', di default è 'cittadino'
+    ruolo: { // Ruolo dell'utente: 'cittadino', 'operatore' o 'responsabile'; di default è 'cittadino'
       type: String,
-      enum: ['cittadino', 'operatore'],
+      enum: ['cittadino', 'operatore', 'responsabile'],
       default: 'cittadino',
     },
   },
