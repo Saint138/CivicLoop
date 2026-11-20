@@ -2,6 +2,12 @@ import express from 'express';
 import mongoose from 'mongoose';
 import authRouter from './routes/auth.js';
 
+// La chiave con cui il server firma i token di login: senza non si può partire
+if (!process.env.JWT_SECRET) {
+  console.error('Manca JWT_SECRET nel file .env');
+  process.exit(1);
+}
+
 const app = express();
 
 app.use(express.json());
@@ -13,7 +19,7 @@ app.get('/api/health', (req, res) => {
 });
 
 try {
-  await mongoose.connect('mongodb://localhost:27017/segnalacomune');
+  await mongoose.connect(process.env.MONGODB_URI);
   console.log('MongoDB connesso');
 } catch (err) {
   console.error('Impossibile connettersi a MongoDB:', err.message);
