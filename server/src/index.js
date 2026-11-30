@@ -1,6 +1,7 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import authRouter from './routes/auth.js';
+import segnalazioniRouter from './routes/segnalazioni.js';
 
 // La chiave con cui il server firma i token di login: senza non si può partire
 if (!process.env.JWT_SECRET) {
@@ -12,6 +13,7 @@ const app = express();
 
 app.use(express.json());
 app.use('/api/auth', authRouter);
+app.use('/api/segnalazioni', segnalazioniRouter);
 
 app.get('/api/health', (req, res) => {
   const connesso = mongoose.connection.readyState === 1;
