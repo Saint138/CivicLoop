@@ -9,6 +9,7 @@ import { User } from './models/User.js';
 const utenti = [
   { nome: 'Franco Verdi', email: 'franco@civicloop.it', ruolo: 'cittadino' },
   { nome: 'Marco Rossi', email: 'marco@civicloop.it', ruolo: 'operatore' },
+  { nome: 'Laura Bianchi', email: 'laura@civicloop.it', ruolo: 'operatore' },
   { nome: 'Anna Ferri', email: 'anna@civicloop.it', ruolo: 'responsabile' },
 ];
 const passwordDiProva = 'password123';

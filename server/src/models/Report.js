@@ -20,6 +20,23 @@ const reportSchema = new mongoose.Schema(
 
     autore: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     operatore: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+
+    // Note e storico stanno dentro la segnalazione (documenti "embedded"):
+    // sono pochi e si leggono sempre insieme a lei
+    note: [
+      {
+        testo: { type: String, required: true },
+        autore: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+        data: { type: Date, default: Date.now },
+      },
+    ],
+    storico: [
+      {
+        azione: { type: String, required: true }, // es. "creata", "presa in carico", "risolta"
+        utente: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+        data: { type: Date, default: Date.now },
+      },
+    ],
   },
   { timestamps: true }
 );

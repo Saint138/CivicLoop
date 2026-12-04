@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { Report, CATEGORIE } from '../models/Report.js';
 import { verificaToken, richiediRuolo } from '../middleware/auth.js';
 
@@ -60,6 +61,7 @@ router.post('/', richiediRuolo('cittadino'), async (req, res) => {
       posizione: { coordinates: [lng, lat] },
       scadenza: new Date(Date.now() + minuti * 60 * 1000),
       autore: req.utente.id,
+      storico: [{ azione: 'creata', utente: req.utente.id }],
     });
     res.status(201).json(segnalazione);
   } catch (err) {
@@ -86,6 +88,102 @@ router.get('/vicine', async (req, res) => {
   }).limit(50);
 
   res.json(segnalazioni);
+});
+
+// Coda di lavoro: segnalazioni non risolte, prima quelle con la scadenza più vicina
+router.get('/coda', richiediRuolo('operatore', 'responsabile'), async (req, res) => {
+  const segnalazioni = await Report.find({ stato: { $ne: 'risolta' } })
+    .sort({ scadenza: 1 })
+    .populate('operatore', 'nome'); // al posto dell'id dell'operatore mette il suo nome
+
+  res.json(segnalazioni);
+});
+
+// Se nell'indirizzo c'è qualcosa che non è un id di MongoDB, rispondiamo subito 404
+function controllaId(req, res, next) {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(404).json({ errore: 'Segnalazione non trovata' });
+  }
+  next();
+}
+
+// Usata quando un aggiornamento non trova nulla: la segnalazione non esiste, o non è nello stato giusto
+async function nonModificata(res, id, codice, messaggio) {
+  if (!(await Report.exists({ _id: id }))) {
+    return res.status(404).json({ errore: 'Segnalazione non trovata' });
+  }
+  res.status(codice).json({ errore: messaggio });
+}
+
+// Dettaglio di una segnalazione
+router.get('/:id', controllaId, async (req, res) => {
+  const segnalazione = await Report.findById(req.params.id)
+    .populate('operatore', 'nome') // solo il nome: email e password non devono uscire
+    .populate('note.autore', 'nome');
+
+  if (!segnalazione) {
+    return res.status(404).json({ errore: 'Segnalazione non trovata' });
+  }
+  res.json(segnalazione);
+});
+
+// Presa in carico (solo operatori)
+router.patch('/:id/presa-in-carico', richiediRuolo('operatore'), controllaId, async (req, res) => {
+  // Operazione atomica: MongoDB controlla il filtro e modifica il documento in un passo solo.
+  // Se due operatori premono insieme, solo il primo trova ancora lo stato "aperta"
+  const segnalazione = await Report.findOneAndUpdate(
+    { _id: req.params.id, stato: 'aperta', scalata: false },
+    {
+      stato: 'in_carico',
+      operatore: req.utente.id,
+      $push: { storico: { azione: 'presa in carico', utente: req.utente.id } },
+    },
+    { returnDocument: 'after' } // restituisce il documento già aggiornato
+  );
+
+  if (!segnalazione) {
+    return nonModificata(res, req.params.id, 409, 'La segnalazione non è più disponibile');
+  }
+  res.json(segnalazione);
+});
+
+// Chiusura: può farla solo l'operatore che ha la segnalazione in carico
+router.patch('/:id/risolvi', richiediRuolo('operatore'), controllaId, async (req, res) => {
+  const segnalazione = await Report.findOneAndUpdate(
+    { _id: req.params.id, stato: 'in_carico', operatore: req.utente.id },
+    { stato: 'risolta', $push: { storico: { azione: 'risolta', utente: req.utente.id } } },
+    { returnDocument: 'after' }
+  );
+
+  if (!segnalazione) {
+    return nonModificata(res, req.params.id, 409, 'Puoi risolvere solo una segnalazione che hai in carico');
+  }
+  res.json(segnalazione);
+});
+
+// Nota: l'operatore solo sulle sue segnalazioni, il responsabile su tutte
+router.post('/:id/note', richiediRuolo('operatore', 'responsabile'), controllaId, async (req, res) => {
+  const testo = typeof req.body?.testo === 'string' ? req.body.testo.trim() : '';
+
+  if (testo.length === 0 || testo.length > 500) {
+    return res.status(400).json({ errore: 'La nota deve avere da 1 a 500 caratteri' });
+  }
+
+  const filtro = { _id: req.params.id };
+  if (req.utente.ruolo === 'operatore') {
+    filtro.operatore = req.utente.id;
+  }
+
+  const segnalazione = await Report.findOneAndUpdate(
+    filtro,
+    { $push: { note: { testo, autore: req.utente.id } } },
+    { returnDocument: 'after' }
+  );
+
+  if (!segnalazione) {
+    return nonModificata(res, req.params.id, 403, 'Puoi aggiungere note solo alle segnalazioni che hai in carico');
+  }
+  res.status(201).json(segnalazione);
 });
 
 export default router;
