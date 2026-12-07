@@ -4,7 +4,7 @@ Applicazione web per segnalare disservizi urbani (buche, lampioni spenti, rifiut
 
 Progetto individuale per il corso di Applicazioni e Servizi Web, Università di Bologna, A.A. 2025/2026.
 
-**Stato:** il server è funzionante (autenticazione, segnalazioni, operatori, escalation). Sono in sviluppo l'aggiornamento in tempo reale, le notifiche push e l'interfaccia web.
+**Stato:** il server è funzionante (autenticazione, segnalazioni, operatori, escalation, aggiornamento in tempo reale). Sono in sviluppo le notifiche push e l'interfaccia web.
 
 ## Ruoli
 
@@ -16,7 +16,7 @@ Progetto individuale per il corso di Applicazioni e Servizi Web, Università di 
 
 ## Tecnologie
 
-Node.js, Express 5, MongoDB con Mongoose, JWT, bcrypt, Docker (per MongoDB).
+Node.js, Express 5, MongoDB con Mongoose, Socket.IO, JWT, bcrypt, Docker (per MongoDB).
 
 ## Come avviarlo
 
@@ -87,3 +87,15 @@ Tutte le rotte, tranne registrazione, login e health, richiedono l'intestazione 
 | `GET /api/segnalazioni/scalate` | responsabile | Segnalazioni scadute da riassegnare |
 | `PATCH /api/segnalazioni/:id/riassegna` | responsabile | Assegna a un operatore (`operatoreId`) |
 | `GET /api/utenti/operatori` | responsabile | Elenco degli operatori |
+
+## Tempo reale
+
+Il client si collega con Socket.IO sulla stessa porta del server, passando il token in `auth: { token }`. Gli avvisi arrivano a operatori, responsabile e al cittadino che ha creato la segnalazione.
+
+| Evento | Quando |
+|---|---|
+| `segnalazione:nuova` | Un cittadino crea una segnalazione |
+| `segnalazione:aggiornata` | Presa in carico, nota, risoluzione o riassegnazione |
+| `segnalazione:scalata` | La scadenza è passata |
+
+Ogni avviso contiene `id`, `categoria`, `indirizzo`, `stato` e `scalata`.

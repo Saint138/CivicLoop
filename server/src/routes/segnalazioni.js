@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { Report, CATEGORIE } from '../models/Report.js';
 import { User } from '../models/User.js';
 import { verificaToken, richiediRuolo } from '../middleware/auth.js';
+import { avvisa } from '../realtime.js';
 
 const router = express.Router();
 
@@ -64,6 +65,7 @@ router.post('/', richiediRuolo('cittadino'), async (req, res) => {
       autore: req.utente.id,
       storico: [{ azione: 'creata', utente: req.utente.id }],
     });
+    avvisa('segnalazione:nuova', segnalazione);
     res.status(201).json(segnalazione);
   } catch (err) {
     if (err.name === 'ValidationError') {
@@ -151,6 +153,7 @@ router.patch('/:id/presa-in-carico', richiediRuolo('operatore'), controllaId, as
   if (!segnalazione) {
     return nonModificata(res, req.params.id, 409, 'La segnalazione non è più disponibile');
   }
+  avvisa('segnalazione:aggiornata', segnalazione);
   res.json(segnalazione);
 });
 
@@ -165,6 +168,7 @@ router.patch('/:id/risolvi', richiediRuolo('operatore'), controllaId, async (req
   if (!segnalazione) {
     return nonModificata(res, req.params.id, 409, 'Puoi risolvere solo una segnalazione che hai in carico');
   }
+  avvisa('segnalazione:aggiornata', segnalazione);
   res.json(segnalazione);
 });
 
@@ -194,6 +198,7 @@ router.patch('/:id/riassegna', richiediRuolo('responsabile'), controllaId, async
   if (!segnalazione) {
     return nonModificata(res, req.params.id, 409, 'Si possono riassegnare solo le segnalazioni scalate e non risolte');
   }
+  avvisa('segnalazione:aggiornata', segnalazione);
   res.json(segnalazione);
 });
 
@@ -219,6 +224,7 @@ router.post('/:id/note', richiediRuolo('operatore', 'responsabile'), controllaId
   if (!segnalazione) {
     return nonModificata(res, req.params.id, 403, 'Puoi aggiungere note solo alle segnalazioni che hai in carico');
   }
+  avvisa('segnalazione:aggiornata', segnalazione);
   res.status(201).json(segnalazione);
 });
 

@@ -4,6 +4,7 @@ import authRouter from './routes/auth.js';
 import segnalazioniRouter from './routes/segnalazioni.js';
 import utentiRouter from './routes/utenti.js';
 import { avviaEscalation } from './escalation.js';
+import { avviaRealtime } from './realtime.js';
 
 // La chiave con cui il server firma i token di login: senza non si può partire
 if (!process.env.JWT_SECRET) {
@@ -31,7 +32,7 @@ try {
   process.exit(1);
 }
 
-app.listen(3000, (err) => {
+const server = app.listen(3000, (err) => {
   if (err) {
     console.error('Impossibile avviare il server:', err.message);
     process.exit(1);
@@ -39,3 +40,5 @@ app.listen(3000, (err) => {
   console.log('Server in ascolto su http://localhost:3000');
   avviaEscalation();
 });
+
+avviaRealtime(server); // Socket.IO usa lo stesso server e la stessa porta delle rotte
