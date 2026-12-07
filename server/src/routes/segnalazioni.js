@@ -1,6 +1,7 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import { Report, CATEGORIE } from '../models/Report.js';
+import { User } from '../models/User.js';
 import { verificaToken, richiediRuolo } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -99,6 +100,12 @@ router.get('/coda', richiediRuolo('operatore', 'responsabile'), async (req, res)
   res.json(segnalazioni);
 });
 
+// Segnalazioni scalate che aspettano il responsabile (non ancora assegnate a nessuno)
+router.get('/scalate', richiediRuolo('responsabile'), async (req, res) => {
+  const segnalazioni = await Report.find({ scalata: true, stato: 'aperta' }).sort({ scadenza: 1 });
+  res.json(segnalazioni);
+});
+
 // Se nell'indirizzo c'è qualcosa che non è un id di MongoDB, rispondiamo subito 404
 function controllaId(req, res, next) {
   if (!mongoose.isValidObjectId(req.params.id)) {
@@ -157,6 +164,35 @@ router.patch('/:id/risolvi', richiediRuolo('operatore'), controllaId, async (req
 
   if (!segnalazione) {
     return nonModificata(res, req.params.id, 409, 'Puoi risolvere solo una segnalazione che hai in carico');
+  }
+  res.json(segnalazione);
+});
+
+// Riassegnazione: il responsabile dà una segnalazione scalata a un operatore
+router.patch('/:id/riassegna', richiediRuolo('responsabile'), controllaId, async (req, res) => {
+  const { operatoreId } = req.body ?? {};
+
+  // Controlliamo sul database che l'id sia davvero di un operatore
+  const operatore = mongoose.isValidObjectId(operatoreId)
+    ? await User.findOne({ _id: operatoreId, ruolo: 'operatore' })
+    : null;
+
+  if (!operatore) {
+    return res.status(400).json({ errore: 'Operatore non valido' });
+  }
+
+  const segnalazione = await Report.findOneAndUpdate(
+    { _id: req.params.id, scalata: true, stato: { $ne: 'risolta' } },
+    {
+      stato: 'in_carico',
+      operatore: operatore._id,
+      $push: { storico: { azione: `riassegnata a ${operatore.nome}`, utente: req.utente.id } },
+    },
+    { returnDocument: 'after' }
+  );
+
+  if (!segnalazione) {
+    return nonModificata(res, req.params.id, 409, 'Si possono riassegnare solo le segnalazioni scalate e non risolte');
   }
   res.json(segnalazione);
 });

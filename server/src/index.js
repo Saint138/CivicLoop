@@ -2,6 +2,8 @@ import express from 'express';
 import mongoose from 'mongoose';
 import authRouter from './routes/auth.js';
 import segnalazioniRouter from './routes/segnalazioni.js';
+import utentiRouter from './routes/utenti.js';
+import { avviaEscalation } from './escalation.js';
 
 // La chiave con cui il server firma i token di login: senza non si può partire
 if (!process.env.JWT_SECRET) {
@@ -14,6 +16,7 @@ const app = express();
 app.use(express.json());
 app.use('/api/auth', authRouter);
 app.use('/api/segnalazioni', segnalazioniRouter);
+app.use('/api/utenti', utentiRouter);
 
 app.get('/api/health', (req, res) => {
   const connesso = mongoose.connection.readyState === 1;
@@ -34,4 +37,5 @@ app.listen(3000, (err) => {
     process.exit(1);
   }
   console.log('Server in ascolto su http://localhost:3000');
+  avviaEscalation();
 });
