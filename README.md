@@ -1,101 +1,67 @@
 # CivicLoop
 
-Applicazione web per segnalare disservizi urbani (buche, lampioni spenti, rifiuti, verde incolto, arredo urbano) e seguirne la risoluzione. Se nessun operatore prende in carico una segnalazione entro la scadenza, il server la passa automaticamente al responsabile.
+Progetto per l'esame di Applicazioni e Servizi Web (Università di Bologna, 2025/2026).
 
-Progetto individuale per il corso di Applicazioni e Servizi Web, Università di Bologna, A.A. 2025/2026.
+È una web app per segnalare problemi in città: buche, lampioni spenti, rifiuti, verde e arredo urbano. Il cittadino fa la segnalazione, un operatore la prende in carico e la risolve. Se nessuno la prende entro 48 ore, passa al responsabile.
 
-**Stato:** il server è funzionante (autenticazione, segnalazioni, operatori, escalation, aggiornamento in tempo reale). Sono in sviluppo le notifiche push e l'interfaccia web.
+Ho usato Vue, Node con Express, MongoDB, Socket.IO e le notifiche Web Push.
 
-## Ruoli
+## Come si avvia
 
-| Ruolo | Cosa può fare |
-|---|---|
-| Cittadino | Crea segnalazioni e segue quelle vicine. È il ruolo di chi si registra |
-| Operatore | Prende in carico, aggiunge note e chiude le segnalazioni |
-| Responsabile | Riceve le segnalazioni scadute e le riassegna a un operatore |
+Servono Node.js (dalla versione 20.19) e Docker.
 
-## Tecnologie
+1. Dalla cartella del progetto avviare il database:
 
-Node.js, Express 5, MongoDB con Mongoose, Socket.IO, JWT, bcrypt, Docker (per MongoDB).
-
-## Come avviarlo
-
-Servono Node.js 20.19 o successivo e Docker.
-
-1. Avviare il database dalla cartella principale:
-
-   ```bash
+   ```
    docker compose up -d
    ```
 
-2. Installare le dipendenze del server:
+2. Entrare in `server` e installare:
 
-   ```bash
+   ```
    cd server
    npm install
    ```
 
-3. Copiare `server/.env.example` in `server/.env` e sostituire `cambiami` con una stringa lunga e casuale.
+3. Copiare `.env.example` in `.env`, scrivere un `JWT_SECRET` a piacere (lungo) e aggiungere le chiavi per le notifiche, che si generano con `npx web-push generate-vapid-keys`.
 
 4. Creare gli utenti di prova e avviare il server:
 
-   ```bash
+   ```
    npm run seed
    npm run dev
    ```
 
-Il server risponde su `http://localhost:3000` (controllo: `/api/health`).
+5. In un altro terminale avviare il sito:
 
-## Configurazione
+   ```
+   cd client
+   npm install
+   npm run dev
+   ```
 
-| Variabile | Significato |
-|---|---|
-| `MONGODB_URI` | Indirizzo del database |
-| `JWT_SECRET` | Chiave con cui il server firma i token di accesso |
-| `SCADENZA_MINUTI` | Tempo per la presa in carico (2880 = 48 ore) |
-| `CONTROLLO_SECONDI` | Ogni quanto il server controlla le scadenze |
-
-Per provare l'escalation senza aspettare due giorni basta impostare `SCADENZA_MINUTI=1` e riavviare il server.
+Il sito è su http://localhost:5173.
 
 ## Utenti di prova
 
-Creati da `npm run seed`, solo per lo sviluppo. La password è `password123` per tutti.
+La password è `password123` per tutti.
 
-| Email | Ruolo |
-|---|---|
-| `franco@civicloop.it` | cittadino |
-| `marco@civicloop.it` | operatore |
-| `laura@civicloop.it` | operatore |
-| `anna@civicloop.it` | responsabile |
+- `franco@civicloop.it`: cittadino
+- `marco@civicloop.it` e `laura@civicloop.it`: operatori
+- `anna@civicloop.it`: responsabile
 
-## API
+Per vedere il passaggio al responsabile senza aspettare due giorni, mettere `SCADENZA_MINUTI=1` nel file `.env`.
 
-Tutte le rotte, tranne registrazione, login e health, richiedono l'intestazione `Authorization: Bearer <token>`.
+## Cosa manca
 
-| Metodo e percorso | Chi | Cosa fa |
-|---|---|---|
-| `POST /api/auth/registrazione` | tutti | Crea un account cittadino |
-| `POST /api/auth/login` | tutti | Restituisce il token |
-| `GET /api/auth/me` | utente loggato | Dati dell'utente |
-| `POST /api/segnalazioni` | cittadino | Crea una segnalazione, con controllo dei duplicati entro 30 m |
-| `GET /api/segnalazioni/vicine?lat=&lng=&raggio=` | utente loggato | Segnalazioni non risolte vicine a un punto |
-| `GET /api/segnalazioni/:id` | utente loggato | Dettaglio |
-| `GET /api/segnalazioni/coda` | operatore, responsabile | Segnalazioni da gestire, per scadenza |
-| `PATCH /api/segnalazioni/:id/presa-in-carico` | operatore | Presa in carico |
-| `PATCH /api/segnalazioni/:id/risolvi` | operatore che l'ha in carico | Chiude la segnalazione |
-| `POST /api/segnalazioni/:id/note` | operatore che l'ha in carico, responsabile | Aggiunge una nota |
-| `GET /api/segnalazioni/scalate` | responsabile | Segnalazioni scadute da riassegnare |
-| `PATCH /api/segnalazioni/:id/riassegna` | responsabile | Assegna a un operatore (`operatoreId`) |
-| `GET /api/utenti/operatori` | responsabile | Elenco degli operatori |
+Il sito è ancora in costruzione: per ora c'è solo il login.
 
-## Tempo reale
+## Icone
 
-Il client si collega con Socket.IO sulla stessa porta del server, passando il token in `auth: { token }`. Gli avvisi arrivano a operatori, responsabile e al cittadino che ha creato la segnalazione.
+Vengono da [Noun Project](https://thenounproject.com) (CC BY 3.0, ritagliate):
 
-| Evento | Quando |
-|---|---|
-| `segnalazione:nuova` | Un cittadino crea una segnalazione |
-| `segnalazione:aggiornata` | Presa in carico, nota, risoluzione o riassegnazione |
-| `segnalazione:scalata` | La scadenza è passata |
-
-Ogni avviso contiene `id`, `categoria`, `indirizzo`, `stato` e `scalata`.
+- Illuminazione: Brickclay
+- Rifiuti: Arjuna Ilham
+- Verde: Eskak
+- Arredo urbano: Side Project
+- Buche: Iconathon (pubblico dominio)

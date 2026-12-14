@@ -1,0 +1,132 @@
+/* Overpass, il carattere ispirato ai cartelli stradali (Google Fonts) */
+@import url('https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap');
+
+/* =====================================================================
+   STILE DI CIVICLOOP
+   Cambia i valori qui sotto, salva e il browser si aggiorna da solo.
+   ===================================================================== */
+
+:root {
+  /* Carattere: per cambiarlo vedi le istruzioni in fondo al file */
+  --carattere: 'Overpass', system-ui, sans-serif;
+  --carattere-titoli: var(--carattere);
+
+  /* Colori */
+  --arancione: #ff6a13; /* arancione da cantiere: pulsanti e logo */
+  --arancione-scuro: #b3460a; /* per scritte arancioni su fondo chiaro (si leggono meglio) */
+  --scuro: #1f1f1d; /* testo principale, e testo sui pulsanti arancioni */
+  --grigio: #5f5e5a; /* testo secondario */
+  --bordo: #d9d6cc;
+  --sfondo: #f5f3ee;
+  --bianco: #ffffff;
+  --rosso: #a32d2d; /* errori e segnalazioni scadute */
+
+  /* Forma */
+  --raggio: 6px; /* angoli: 0 = squadrati, 16px = molto tondi */
+}
+
+/* --- Regole generali (usano i valori qui sopra) --- */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--carattere);
+  color: var(--scuro);
+  background: var(--sfondo);
+}
+
+h1,
+h2 {
+  font-family: var(--carattere-titoli);
+}
+
+.scheda {
+  max-width: 380px;
+  margin: 48px auto;
+  padding: 24px;
+  background: var(--bianco);
+  border: 1px solid var(--bordo);
+  border-top: 6px solid var(--arancione);
+  border-radius: var(--raggio);
+}
+
+.marchio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.marchio img {
+  width: 44px;
+  height: 44px;
+}
+
+.marchio h1 {
+  margin: 0;
+}
+
+label {
+  display: block;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--grigio);
+}
+
+input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  font: inherit;
+  font-size: 14px;
+  border: 2px solid var(--bordo);
+  border-radius: var(--raggio);
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--scuro);
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--scuro);
+  background: var(--arancione);
+  border: 2px solid var(--scuro);
+  border-radius: var(--raggio);
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--arancione-scuro);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+.errore {
+  color: var(--rosso);
+  font-size: 14px;
+}
+
+.nota {
+  color: var(--grigio);
+  font-size: 13px;
+}
+
+/* =====================================================================
+   COME CAMBIARE CARATTERE (esempio con un font di Google Fonts)
+   1. Scegli il font su https://fonts.google.com e premi "Get font" > "Get embed code".
+   2. Copia la riga @import e incollala nella PRIMA riga di questo file.
+   3. Scrivi il nome in --carattere (o solo in --carattere-titoli), ad esempio:
+        --carattere-titoli: 'Archivo', sans-serif;
+   ===================================================================== */
