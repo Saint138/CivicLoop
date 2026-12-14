@@ -16,6 +16,18 @@ const userSchema = new mongoose.Schema(
       enum: ['cittadino', 'operatore', 'responsabile'],
       default: 'cittadino',
     },
+    // Iscrizioni alle notifiche push: una per ogni browser o telefono su cui l'utente le ha attivate.
+    // Le crea il browser; il server le usa per sapere dove spedire la notifica
+    pushSubscriptions: [
+      {
+        _id: false,
+        endpoint: { type: String, required: true },
+        keys: {
+          p256dh: { type: String, required: true },
+          auth: { type: String, required: true },
+        },
+      },
+    ],
   },
   { timestamps: true }
 );

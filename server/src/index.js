@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 import authRouter from './routes/auth.js';
 import segnalazioniRouter from './routes/segnalazioni.js';
 import utentiRouter from './routes/utenti.js';
+import pushRouter from './routes/push.js';
+import { avviaPush } from './push.js';
 import { avviaEscalation } from './escalation.js';
 import { avviaRealtime } from './realtime.js';
 
@@ -18,6 +20,7 @@ app.use(express.json());
 app.use('/api/auth', authRouter);
 app.use('/api/segnalazioni', segnalazioniRouter);
 app.use('/api/utenti', utentiRouter);
+app.use('/api/push', pushRouter);
 
 app.get('/api/health', (req, res) => {
   const connesso = mongoose.connection.readyState === 1;
@@ -31,6 +34,8 @@ try {
   console.error('Impossibile connettersi a MongoDB:', err.message);
   process.exit(1);
 }
+
+avviaPush();
 
 const server = app.listen(3000, (err) => {
   if (err) {

@@ -4,6 +4,7 @@ import { Report, CATEGORIE } from '../models/Report.js';
 import { User } from '../models/User.js';
 import { verificaToken, richiediRuolo } from '../middleware/auth.js';
 import { avvisa } from '../realtime.js';
+import { notificaPresaInCarico, notificaRisolta, notificaAssegnata } from '../push.js';
 
 const router = express.Router();
 
@@ -154,6 +155,7 @@ router.patch('/:id/presa-in-carico', richiediRuolo('operatore'), controllaId, as
     return nonModificata(res, req.params.id, 409, 'La segnalazione non è più disponibile');
   }
   avvisa('segnalazione:aggiornata', segnalazione);
+  notificaPresaInCarico(segnalazione); // senza await: la risposta non aspetta l'invio
   res.json(segnalazione);
 });
 
@@ -169,6 +171,7 @@ router.patch('/:id/risolvi', richiediRuolo('operatore'), controllaId, async (req
     return nonModificata(res, req.params.id, 409, 'Puoi risolvere solo una segnalazione che hai in carico');
   }
   avvisa('segnalazione:aggiornata', segnalazione);
+  notificaRisolta(segnalazione);
   res.json(segnalazione);
 });
 
@@ -199,6 +202,8 @@ router.patch('/:id/riassegna', richiediRuolo('responsabile'), controllaId, async
     return nonModificata(res, req.params.id, 409, 'Si possono riassegnare solo le segnalazioni scalate e non risolte');
   }
   avvisa('segnalazione:aggiornata', segnalazione);
+  notificaAssegnata(segnalazione);
+  notificaPresaInCarico(segnalazione);
   res.json(segnalazione);
 });
 

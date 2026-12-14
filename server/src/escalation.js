@@ -1,5 +1,6 @@
 import { Report } from './models/Report.js';
 import { avvisa } from './realtime.js';
+import { notificaScalata } from './push.js';
 
 // Escalation: le segnalazioni che nessuno ha preso in carico entro la scadenza passano al responsabile.
 // La scadenza è salvata nel database, quindi non si perde se il server si riavvia.
@@ -21,6 +22,7 @@ export async function controllaScadenze() {
     quante++;
     console.log(`Escalation: segnalazione ${segnalazione._id} (${segnalazione.categoria})`);
     avvisa('segnalazione:scalata', segnalazione);
+    notificaScalata(segnalazione); // parte una volta sola, perché la segnalazione è presa da un solo controllo
   }
 
   return quante;
