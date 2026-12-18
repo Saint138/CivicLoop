@@ -47,6 +47,7 @@ async function accedi() {
       <button :disabled="attesa">Accedi</button>
     </form>
 
+    <p class="nota">Non hai un account? <RouterLink to="/registrazione">Registrati</RouterLink></p>
     <p class="nota">Operatori e responsabili accedono con le credenziali fornite dal Comune.</p>
   </main>
 </template>

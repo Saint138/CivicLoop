@@ -10,6 +10,11 @@ export async function login(email, password) {
   sessione.utente = utente;
 }
 
+export async function registrati(nome, email, password) {
+  await api('/auth/registrazione', { metodo: 'POST', corpo: { nome, email, password } });
+  await login(email, password); // la registrazione non dà il token, quindi accediamo subito
+}
+
 export function logout() {
   localStorage.removeItem('token');
   sessione.utente = null;
